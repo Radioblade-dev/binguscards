@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingus Coolman — Variant Registry</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600&display=swap');
+
+:root {
+  --navy: #010208;
+  --card-w: 260px;
+  --card-h: 400px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--navy);
+  font-family: 'Rajdhani', sans-serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+#header {
+  text-align: center;
+  padding: 36px 24px 10px;
+  position: relative;
+}
+
+#header::after {
+  content: '';
+  display: block;
+  width: 200px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #c0181a, transparent);
+  margin: 16px auto 0;
+}
+
+#header h1 {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(1rem, 3vw, 1.6rem);
+  font-weight: 900;
+  color: #e0eaff;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+}
+
+#header p {
+  font-size: .8rem;
+  color: #303870;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+
+#variant-count {
+  display: inline-block;
+  margin-top: 10px;
+  font-family: 'Orbitron', monospace;
+  font-size: .65rem;
+  color: #c0181a;
+  letter-spacing: 2px;
+  border: 1px solid #c0181a44;
+  padding: 3px 12px;
+  border-radius: 2px;
+}
+
+/* ── SCROLL TRACK ── */
+#track-wrap {
+  position: relative;
+  padding: 40px 0 50px;
+  overflow: hidden;
+}
+
+/* fade edges */
+#track-wrap::before,
+#track-wrap::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 80px;
+  z-index: 30;
+  pointer-events: none;
+}
+#track-wrap::before { left: 0; background: linear-gradient(to right, #010208, transparent); }
+#track-wrap::after  { right: 0; background: linear-gradient(to left, #010208, transparent); }
+
+#track {
+  display: flex;
+  gap: 28px;
+  padding: 20px 80px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  cursor: grab;
+  scrollbar-width: none;
+}
+#track::-webkit-scrollbar { display: none; }
+#track.dragging { cursor: grabbing; }
+
+/* ── CARD ── */
+.card {
+  flex-shrink: 0;
+  width: var(--card-w);
+  height: var(--card-h);
+  position: relative;
+  scroll-snap-align: center;
+  cursor: pointer;
+  perspective: 1000px;
+}
+
+.card-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform .55s cubic-bezier(.4,0,.2,1);
+  border-radius: 12px;
+}
+
+.card:hover .card-inner {
+  transform: rotateY(180deg);
+}
+
+/* holographic shimmer on hover */
+.card-front,
+.card-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+/* ── FRONT ── */
+.card-front {
+  background: #07091a;
+  border: 1px solid rgba(150,170,255,0.18);
+}
+
+/* holographic border shine */
+.card-front::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: linear-gradient(135deg, #ff6ec760, #7df9ff60, #c0181a60, #7df9ff40) border-box;
+  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: destination-out;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity .3s;
+}
+.card:hover .card-front::before { opacity: 1; }
+
+/* scan line overlay */
+.card-front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(100,120,255,0.015) 3px,
+    rgba(100,120,255,0.015) 4px
+  );
+  pointer-events: none;
+  border-radius: 12px;
+}
+
+/* variant number badge */
+.card-variant {
+  position: absolute;
+  top: 12px; left: 12px;
+  font-family: 'Orbitron', monospace;
+  font-size: .55rem;
+  font-weight: 700;
+  color: #c0181a;
+  letter-spacing: 2px;
+  background: rgba(192,24,26,0.1);
+  border: 1px solid rgba(192,24,26,0.3);
+  padding: 3px 8px;
+  border-radius: 2px;
+}
+
+/* IDA registry stamp */
+.card-stamp {
+  position: absolute;
+  top: 12px; right: 12px;
+  font-family: 'Orbitron', monospace;
+  font-size: .45rem;
+  color: #2a3470;
+  letter-spacing: 1px;
+  text-align: right;
+  line-height: 1.4;
+}
+
+/* image area */
+.card-image {
+  position: absolute;
+  top: 36px; left: 12px; right: 12px;
+  height: 195px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #0a0d28;
+  border: 1px solid rgba(100,120,220,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.card-image .no-image {
+  font-family: 'Orbitron', monospace;
+  font-size: .55rem;
+  color: #1e2450;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 2;
+}
+
+/* holographic shimmer strip across image */
+.card-image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg,
+    transparent 30%,
+    rgba(125,249,255,0.04) 45%,
+    rgba(255,110,199,0.04) 55%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+/* divider line */
+.card-divider {
+  position: absolute;
+  left: 12px; right: 12px;
+  top: 242px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(150,170,255,0.25), transparent);
+}
+
+/* name */
+.card-name {
+  position: absolute;
+  top: 252px; left: 12px; right: 12px;
+  font-family: 'Orbitron', monospace;
+  font-size: .7rem;
+  font-weight: 700;
+  color: #e0eaff;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+
+/* dimension tag */
+.card-dimension {
+  position: absolute;
+  top: 278px; left: 12px;
+  font-size: .65rem;
+  color: #4a5898;
+  letter-spacing: 1px;
+  font-weight: 500;
+}
+
+/* desc preview */
+.card-desc-preview {
+  position: absolute;
+  top: 300px; left: 12px; right: 12px;
+  font-size: .67rem;
+  color: #2e3870;
+  line-height: 1.45;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+/* bottom bar */
+.card-bottom {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 36px;
+  background: linear-gradient(to right, rgba(192,24,26,0.08), rgba(100,120,220,0.05));
+  border-top: 1px solid rgba(192,24,26,0.15);
+  border-radius: 0 0 12px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-bottom span {
+  font-family: 'Orbitron', monospace;
+  font-size: .5rem;
+  color: #c0181a66;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* ── BACK ── */
+.card-back {
+  background: #07091a;
+  border: 1px solid rgba(192,24,26,0.25);
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  padding: 18px 16px;
+  gap: 10px;
+}
+
+.card-back::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(192,24,26,0.012) 3px,
+    rgba(192,24,26,0.012) 4px
+  );
+  pointer-events: none;
+  border-radius: 12px;
+}
+
+.back-header {
+  font-family: 'Orbitron', monospace;
+  font-size: .55rem;
+  color: #c0181a;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(192,24,26,0.2);
+  padding-bottom: 8px;
+}
+
+.back-name {
+  font-family: 'Orbitron', monospace;
+  font-size: .8rem;
+  font-weight: 700;
+  color: #e0eaff;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+
+.back-row {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.back-label {
+  font-size: .6rem;
+  color: #c0181a;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  font-weight: 600;
+  white-space: nowrap;
+  min-width: 70px;
+}
+.back-value {
+  font-size: .68rem;
+  color: #8090c0;
+  letter-spacing: .5px;
+  line-height: 1.4;
+}
+
+.back-desc {
+  font-size: .7rem;
+  color: #6070a8;
+  line-height: 1.55;
+  flex: 1;
+  overflow: hidden;
+}
+
+.back-link {
+  display: block;
+  text-align: center;
+  padding: 8px;
+  background: rgba(192,24,26,0.1);
+  border: 1px solid rgba(192,24,26,0.35);
+  border-radius: 4px;
+  font-family: 'Orbitron', monospace;
+  font-size: .5rem;
+  color: #e84445;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: all .2s;
+}
+.back-link:hover { background: rgba(192,24,26,0.25); color: #fff; }
+
+.back-corner {
+  position: absolute;
+  bottom: 10px; right: 12px;
+  font-family: 'Orbitron', monospace;
+  font-size: .45rem;
+  color: #1a2040;
+  letter-spacing: 1px;
+}
+
+/* ── NAV ARROWS ── */
+#nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding-bottom: 30px;
+}
+
+.nav-btn {
+  width: 40px; height: 40px;
+  background: rgba(8,12,35,.9);
+  border: 1px solid rgba(70,90,170,.3);
+  color: #505890;
+  font-size: 18px;
+  cursor: pointer;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s;
+}
+.nav-btn:hover { background: rgba(18,24,70,.95); color: #e84445; border-color: rgba(200,50,50,.4); }
+
+#nav-label {
+  font-family: 'Orbitron', monospace;
+  font-size: .55rem;
+  color: #2a3460;
+  letter-spacing: 2px;
+  min-width: 100px;
+  text-align: center;
+}
+
+/* ── HINT ── */
+#scroll-hint {
+  text-align: center;
+  font-size: .62rem;
+  color: #1e2448;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding-bottom: 20px;
+}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>Bingus Coolman — Variant Registry</h1>
+  <p>Inter Dimensional Authority · Sector 985 · Catalogued Variants</p>
+  <div id="variant-count">Loading variants...</div>
+</div>
+
+<div id="track-wrap">
+  <div id="track"></div>
+</div>
+
+<div id="nav">
+  <button class="nav-btn" id="prev">&#8592;</button>
+  <div id="nav-label">— / —</div>
+  <button class="nav-btn" id="next">&#8594;</button>
+</div>
+
+<div id="scroll-hint">Hover a card to reveal full details &nbsp;·&nbsp; Drag to scroll &nbsp;·&nbsp; Use arrows to navigate</div>
+
+<script>
+
+// ================================================================
+//  CONFIGURATION — edit this block to add or update variants
+// ================================================================
+
+const WIKI_BASE = 'https://radioblade.miraheze.org';
+
+// ----------------------------------------------------------------
+//  VARIANTS
+//  To add a new variant, copy one entry and paste it at the end
+//  of the array (before the closing ] )
+//
+//  Fields:
+//    no       — variant number shown on the card e.g. 'V-001'
+//    name     — full name shown on the card
+//    dimension — which canon/dimension this Bingus is from
+//    desc     — description shown on the back of the card
+//    link     — wiki page path e.g. '/wiki/Bingus_Coolman_(Venturaverse)'
+//    image    — URL to a character image, OR leave as '' for placeholder
+//               To add an image: upload it to your GitHub repo and paste
+//               the raw URL here e.g.
+//               'https://raw.githubusercontent.com/Radioblade-dev/Radioversemap/main/bingus-vv.png'
+//    accent   — hex colour that tints this card's accents (optional)
+//               Leave as '' to use the default red
+// ----------------------------------------------------------------
+
+const VARIANTS = [
+
+  {
+    no:        'V-001',
+    name:      'Bingus Coolman',
+    dimension: 'Venturaverse',
+    desc:      'The primary variant of Bingus Coolman. Born in Scotland, he works as a dispatcher for PIE — the Paranormal Investigators Extraordinaire. The original. Edit this description on the wiki.',
+    link:      '/wiki/Bingus_Coolman_(Venturaverse)',
+    image:     '',
+    accent:    '#c0181a'
+  },
+  {
+    no:        'V-002',
+    name:      'Bingus Coolman',
+    dimension: 'Skullverse',
+    desc:      'The Skullverse variant of Bingus Coolman. Edit this description on the wiki.',
+    link:      '/wiki/Bingus_Coolman_(Skullverse)',
+    image:     '',
+    accent:    '#aa44cc'
+  },
+  {
+    no:        'V-003',
+    name:      'Bingus Coolman',
+    dimension: 'Auraverse',
+    desc:      'The Auraverse variant of Bingus Coolman. Edit this description on the wiki.',
+    link:      '/wiki/Bingus_Coolman_(Auraverse)',
+    image:     '',
+    accent:    '#22aacc'
+  },
+  {
+    no:        'V-004',
+    name:      'Bingus Coolman',
+    dimension: 'Regiverse',
+    desc:      'The Regiverse variant of Bingus Coolman. Edit this description on the wiki.',
+    link:      '/wiki/Bingus_Coolman_(Regiverse)',
+    image:     '',
+    accent:    '#dd8822'
+  },
+  {
+    no:        'V-005',
+    name:      'Bingus Coolman',
+    dimension: 'Imperaverse',
+    desc:      'The Imperaverse variant of Bingus Coolman. Edit this description on the wiki.',
+    link:      '/wiki/Bingus_Coolman_(Imperaverse)',
+    image:     '',
+    accent:    '#2299aa'
+  },
+  {
+    no:        'V-006',
+    name:      'Bingus Coolman',
+    dimension: 'Dawnverse',
+    desc:      'The Dawnverse variant of Bingus Coolman. Edit this description on the wiki.',
+    link:      '/wiki/Bingus_Coolman_(Dawnverse)',
+    image:     '',
+    accent:    '#6688dd'
+  },
+
+  // ── ADD NEW VARIANTS BELOW THIS LINE ────────────────────────
+  // {
+  //   no:        'V-007',
+  //   name:      'Bingus Coolman',
+  //   dimension: 'New Canon',
+  //   desc:      'Description of this variant.',
+  //   link:      '/wiki/Bingus_Coolman_(New_Canon)',
+  //   image:     '',
+  //   accent:    '#c0181a'
+  // },
+
+];
+
+// ================================================================
+//  END OF CONFIGURATION
+// ================================================================
+
+const track = document.getElementById('track');
+const label = document.getElementById('nav-label');
+document.getElementById('variant-count').textContent = `${VARIANTS.length} variants catalogued`;
+
+function makeCard(v, i) {
+  const accent = v.accent || '#c0181a';
+  const accentFade = accent + '44';
+  const accentFader = accent + '22';
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.index = i;
+
+  const imageHTML = v.image
+    ? `<img src="${v.image}" alt="${v.name} — ${v.dimension}" loading="lazy">`
+    : `<div class="no-image">IDA<br>REGISTRY<br>${v.no}<br><br>IMAGE<br>PENDING</div>`;
+
+  card.innerHTML = `
+    <div class="card-inner">
+
+      <div class="card-front" style="border-color:${accentFade}">
+        <div class="card-variant" style="color:${accent};background:${accentFader};border-color:${accentFade}">${v.no}</div>
+        <div class="card-stamp">IDA REGISTRY<br>SECTOR 985</div>
+        <div class="card-image">${imageHTML}</div>
+        <div class="card-divider" style="background:linear-gradient(to right,transparent,${accentFade},transparent)"></div>
+        <div class="card-name">${v.name}</div>
+        <div class="card-dimension" style="color:${accent}88">${v.dimension}</div>
+        <div class="card-desc-preview">${v.desc}</div>
+        <div class="card-bottom" style="background:linear-gradient(to right,${accentFader},rgba(100,120,220,0.04));border-color:${accentFade}">
+          <span style="color:${accent}55">HOVER TO REVEAL</span>
+        </div>
+      </div>
+
+      <div class="card-back" style="border-color:${accentFade}">
+        <div class="back-header" style="color:${accent};border-color:${accentFade}">IDA Variant File — ${v.no}</div>
+        <div class="back-name">${v.name}</div>
+        <div class="back-row">
+          <span class="back-label" style="color:${accent}">Dimension</span>
+          <span class="back-value">${v.dimension}</span>
+        </div>
+        <div class="back-row">
+          <span class="back-label" style="color:${accent}">Variant No.</span>
+          <span class="back-value">${v.no}</span>
+        </div>
+        <div class="back-row">
+          <span class="back-label" style="color:${accent}">Status</span>
+          <span class="back-value">Active / Catalogued</span>
+        </div>
+        <div class="back-desc">${v.desc}</div>
+        <a class="back-link" href="${WIKI_BASE}${v.link}" target="_blank" style="border-color:${accentFade};color:${accent}">
+          View Wiki Entry &#8599;
+        </a>
+        <div class="back-corner">SECTOR-985 · IDA</div>
+      </div>
+
+    </div>`;
+
+  return card;
+}
+
+VARIANTS.forEach((v, i) => track.appendChild(makeCard(v, i)));
+
+// ── Drag to scroll ──
+let isDown = false, startX, scrollLeft;
+track.addEventListener('mousedown', e => {
+  isDown = true; track.classList.add('dragging');
+  startX = e.pageX - track.offsetLeft;
+  scrollLeft = track.scrollLeft;
+});
+window.addEventListener('mouseup', () => { isDown = false; track.classList.remove('dragging'); });
+track.addEventListener('mousemove', e => {
+  if (!isDown) return;
+  e.preventDefault();
+  const x = e.pageX - track.offsetLeft;
+  track.scrollLeft = scrollLeft - (x - startX) * 1.4;
+});
+
+// ── Arrow nav ──
+const cardW = 260 + 28;
+let current = 0;
+
+function updateLabel() {
+  label.textContent = `${current + 1} / ${VARIANTS.length}`;
+}
+
+function scrollTo(idx) {
+  current = Math.max(0, Math.min(VARIANTS.length - 1, idx));
+  const card = track.children[current];
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  updateLabel();
+}
+
+document.getElementById('prev').addEventListener('click', () => scrollTo(current - 1));
+document.getElementById('next').addEventListener('click', () => scrollTo(current + 1));
+
+// update label on scroll
+track.addEventListener('scroll', () => {
+  const centre = track.scrollLeft + track.clientWidth / 2;
+  let closest = 0, minDist = Infinity;
+  Array.from(track.children).forEach((c, i) => {
+    const dist = Math.abs(c.offsetLeft + c.offsetWidth / 2 - centre);
+    if (dist < minDist) { minDist = dist; closest = i; }
+  });
+  current = closest;
+  updateLabel();
+});
+
+updateLabel();
+</script>
+</body>
+</html>
